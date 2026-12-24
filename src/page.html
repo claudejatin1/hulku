@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vorruk: Citybreaker</title>
+<meta name="claude:search" content="A 3D open-world city destruction game played in the browser. The player is Vorruk, a giant crystal-backed beast, and punches buildings until they collapse, hurls cars, leaps skyscrapers and slams the ground for score. Has touch controls, a minimap, a rage mode and fullscreen. A giant monster or kaiju rampage sandbox game.">
+<meta name="description" content="Be a giant crystal-backed beast and bring a noisy city down. A 3D destruction game for phones and desktop.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0e0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vorruk">
+<!--PWA-->
+<style>
+/*FONTS*/
+/*CSS*/
+</style>
+</head>
+<body data-mode="load">
+<div id="stage">
+  <canvas id="view" aria-label="3D view of the city"></canvas>
+  <div id="touch">
+    <div id="padL"><div id="joy"><div id="nub"></div></div></div>
+    <div id="padR"></div>
+    <div id="acts">
+      <button class="act" id="b-roar"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM16 8q3 4 0 8l1.500 1.500q5-5.500 0-11zM19 5q5 7 0 14l1.600 1.400q6.500-8.400 0-16.800z"/></svg>ROAR</button>
+      <button class="act" id="b-throw"><svg viewBox="0 0 24 24"><path d="M2 17l2-6 3-4h9l3 4 3 1v5h-3a2.500 2.500 0 0 1-5 0H9a2.500 2.500 0 0 1-5 0zM8 9l-2 3h5V9zm5 0v3h5l-2-3z"/></svg><span id="throwT">THROW</span></button>
+      <button class="act" id="b-jump"><svg viewBox="0 0 24 24"><path d="M12 2l9 10h-5v5H8v-5H3zM6 19h12v3H6z"/></svg>JUMP</button>
+      <button class="act" id="b-run"><svg viewBox="0 0 24 24"><path d="M3 4l8 8-8 8V4zm9 0l9 8-9 8v-5l3-3-3-3z"/></svg>RUN</button>
+      <button class="act" id="b-smash"><svg viewBox="0 0 24 24"><path d="M9 2h6v8h5l-8 7-8-7h5zM2 19l5-1 2 2 3-1 3 1 2-2 5 1v3H2z"/></svg>SMASH</button>
+      <button class="act" id="b-punch"><svg viewBox="0 0 24 24"><path d="M4 9q0-3 3-3 1-2 3.500-1.500Q12 3 14 4.200q3-.7 3.700 1.800Q21 6.300 21 9.500V15q0 5-5 5h-5q-3 0-4.500-3L4 13zM8 9v3h2V9zm4 0v3h2V9zm4 0v3h2V9z"/></svg>PUNCH</button>
+    </div>
+  </div>
+  <div id="hud">
+    <div id="aura"></div><div id="hurt"></div>
+    <div id="vit">
+      <div class="bar" id="hpW"><i id="hpBar"></i><span>HEALTH</span></div>
+      <div class="bar" id="rageW"><i id="rageBar"></i><span>RAGE</span></div>
+      <div class="bar" id="cityW"><i id="cityBar"></i><span>CITY WRECKED <em id="cityPct" style="font-style:normal">0%</em></span></div>
+      <div id="nums"><span id="objs">0</span> smashed &nbsp; <span id="towers">0</span> buildings &nbsp; <span id="threat" aria-label="Threat level"></span></div>
+    </div>
+    <div id="sc">
+      <div id="score" class="disp">0</div>
+      <div id="combo"><span id="mult" class="disp">x1</span><div id="comboW"><i id="comboBar"></i></div></div>
+    </div>
+    <div id="tr">
+      <canvas id="map" width="200" height="200" aria-label="Minimap"></canvas>
+      <div id="icons">
+        <button class="ico" data-mute aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z"/><path class="w" d="M16 8.500q3 3.500 0 7M18.500 6q5 6 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg></button>
+        <button class="ico" data-fs aria-label="Enter fullscreen"><svg viewBox="0 0 24 24"><path class="in" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/><path class="out" d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/></svg></button>
+        <button class="ico" id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 4v16M16 4v16" stroke-width="4"/></svg></button>
+      </div>
+    </div>
+    <div id="shouts" aria-live="polite"></div>
+    <div id="rot">Turn your phone sideways for the best view</div>
+    <div id="tip" hidden></div>
+  </div>
+
+  <section id="menu" class="scr" hidden>
+    <h1 class="disp">VORRUK<span>CITYBREAKER</span></h1>
+    <p>He slept nine thousand years in the salt under Port Calder. Then they built a city on top of him, and it never shuts up.</p>
+    <div class="stack">
+      <button class="btn go plate" id="play">PLAY</button>
+      <button class="btn plate" data-fs><svg viewBox="0 0 24 24"><path class="in" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/><path class="out" d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/></svg><b>FULLSCREEN</b></button>
+      <div class="two"><button class="btn plate" id="toSet">SETTINGS</button><button class="btn plate" id="toHow">HOW TO PLAY</button></div>
+    </div>
+    <div id="menuBest"></div>
+  </section>
+
+  <section id="how" class="scr dim" hidden><div class="card plate scroll">
+    <h2 class="disp">How to play</h2>
+    <p>Bring down 75% of Port Calder before its defence force brings you down. Keep hitting things to raise the multiplier.</p>
+    <dl>
+      <dt>Move, look <kbd>WASD + mouse</kbd></dt><dd>On a phone: left thumb moves, swipe the right side to look.</dd>
+      <dt>Faultline Fists <kbd>Left click</kbd></dt><dd>PUNCH. The third hit in a row launches things skyward.</dd>
+      <dt>Tremor Drop <kbd>Right click</kbd></dt><dd>SMASH. In mid-air it becomes a meteor landing: higher means harder.</dd>
+      <dt>Skybreaker Leap <kbd>Space</kbd></dt><dd>JUMP. Hold it to go higher, and press it again against a wall to kick off.</dd>
+      <dt>Car Hurl <kbd>E</kbd></dt><dd>THROW. Grab the nearest vehicle, then hurl it where you look. No car nearby? You rip up the road.</dd>
+      <dt>Stampede <kbd>Shift</kbd></dt><dd>RUN. Goes straight through cars and buildings.</dd>
+      <dt>Resonance Roar <kbd>R</kbd></dt><dd>ROAR. Shatters glass and shoves everything in front of you.</dd>
+      <dt>Rage Mode</dt><dd>Starts by itself when the orange meter is full: stronger, faster, higher.</dd>
+      <dt>Health</dt><dd>Toppling buildings heals you, and so does staying out of fire.</dd>
+    </dl>
+    <p>Gut one floor of a tower and everything above it comes down. Keys: F fullscreen, M mute, P pause.</p>
+    <div class="row"><button class="btn go plate" id="howBack">BACK</button></div>
+  </div></section>
+
+  <section id="settings" class="scr dim" hidden><div class="card plate scroll">
+    <h2 class="disp">Settings</h2>
+    <label>Look speed<input type="range" id="s-sens" min="0.4" max="2.2" step="0.1"></label>
+    <label>Music<input type="range" id="s-music" min="0" max="1" step="0.05"></label>
+    <label>Sound effects<input type="range" id="s-sfx" min="0" max="1" step="0.05"></label>
+    <label>Screen shake<input type="range" id="s-shake" min="0" max="1.5" step="0.1"></label>
+    <label>Graphics<select id="s-q"><option value="auto">Automatic</option><option value="low">Low, fastest</option><option value="high">High, sharpest</option></select></label>
+    <label>Invert look up and down<input type="checkbox" id="s-inv"></label>
+    <label>Go fullscreen on PLAY (phones)<input type="checkbox" id="s-fs"></label>
+    <div class="row"><button class="btn go plate" id="setBack">DONE</button></div>
+  </div></section>
+
+  <section id="pause" class="scr dim" hidden><div class="card plate scroll" style="width:min(460px,100%)">
+    <h2 class="disp">Paused</h2>
+    <div class="row"><button class="btn go plate" id="resume">RESUME</button><button class="btn plate" data-fs><b>FULLSCREEN</b></button><button class="btn plate" id="pSet">SETTINGS</button><button class="btn plate" id="pHow">HOW TO PLAY</button><button class="btn plate" id="restart">RESTART</button><button class="btn plate" id="quit">END RUN</button></div>
+  </div></section>
+
+  <section id="over" class="scr dim" hidden><div class="card plate scroll">
+    <h2 class="disp" id="overT"></h2><p id="overS"></p>
+    <div><div id="fScore" class="disp"></div><div id="fBest" style="color:var(--acid)"></div></div>
+    <div class="tally"><div><b id="fB"></b><span>Buildings destroyed</span></div><div><b id="fC"></b><span>Cars destroyed</span></div><div><b id="fO"></b><span>Objects smashed</span></div><div><b id="fM"></b><span>Best multiplier</span></div><div><b id="fD"></b><span>City wrecked</span></div></div>
+    <div class="row"><button class="btn go plate" id="again">RESTART</button><button class="btn plate" id="keep">KEEP SMASHING</button><button class="btn plate" id="oMenu">MAIN MENU</button></div>
+  </div></section>
+
+  <div id="load"><div class="disp">VORRUK</div><div id="loadW"><div id="loadBar"></div></div><div id="loadMsg">Loading</div></div>
+</div>
+<div id="swipe" class="scroll" hidden><div>
+  <svg viewBox="0 0 24 24"><path d="M4 14l8-8 8 8M4 21l8-8 8 8"/></svg>
+  <div class="disp">Swipe up to fill the screen</div>
+  <p id="swipeWhy"></p>
+  <p id="swipeHome">For true fullscreen with no bars at all: tap Share, then Add to Home Screen, and open Vorruk from there.</p>
+  <button class="btn go plate" id="swipeOk">DONE</button>
+</div></div>
+<script>
+/*LIB*/
+</script>
+<script>
+(() => {
+'use strict';
+/*GAME*/
+})();
+</script>
+</body>
+</html>

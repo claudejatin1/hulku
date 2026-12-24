@@ -1,0 +1,11 @@
+{
+  "name": "Vorruk: Citybreaker",
+  "short_name": "Vorruk",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0a0e0f",
+  "theme_color": "#0a0e0f",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}

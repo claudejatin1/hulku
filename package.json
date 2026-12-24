@@ -1,0 +1,14 @@
+{
+  "name": "vorruk-citybreaker",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node test/play.mjs" },
+  "devDependencies": {
+    "@fontsource/bungee": "5.3.1",
+    "@fontsource/saira-condensed": "5.3.1",
+    "cannon-es": "0.20.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.1",
+    "three": "0.188.0"
+  }
+}
