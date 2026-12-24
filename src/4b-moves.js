@@ -1,78 +1,3 @@
-/* ---------- Vorruk: a knuckle-walking mineral beast with a shell of crystal spires ---------- */
-const HIDE = 0x7a7ca6, HIDE2 = 0x5f618d, PLATE = 0x45465f, BELLY = 0xb5a6bf, HORN = 0xeadbbd, CLAW = 0xcdbb98;
-const heroMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, emissive: 0x000000 });
-const crystalMat = new THREE.MeshStandardMaterial({ color: 0xff7a3a, emissive: 0xff5a1f, emissiveIntensity: 0.95, roughness: 0.25, metalness: 0.1, flatShading: true });
-const eyeMat = new THREE.MeshBasicMaterial({ color: 0xffd36b });
-function rock(rx, ry, rz, x, y, z, hex, opt = {}) { // lumpy ellipsoid
-  const g = new THREE.IcosahedronGeometry(1, opt.d ?? 2), p = g.attributes.position, amp = opt.n ?? 0.09;
-  for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getY(i), c = p.getZ(i), n = 1 + amp * (Math.sin(a * 7.1 + b * 3.7 + x) + Math.sin(b * 8.3 - c * 5.9 + y) + Math.sin(c * 9.7 + a * 4.1)) * 0.6; p.setXYZ(i, a * rx * n, b * ry * n, c * rz * n); }
-  if (opt.rx) g.rotateX(opt.rx); if (opt.rz) g.rotateZ(opt.rz); g.translate(x, y, z); g.computeVertexNormals(); g.deleteAttribute('uv'); return paint(g, hex);
-}
-function spike(r, h, x, y, z, rx, rz, hex, sides = 5) { const g = new THREE.ConeGeometry(r, h, sides).translate(0, h / 2, 0).rotateX(rx).rotateZ(rz).translate(x, y, z).toNonIndexed(); g.computeVertexNormals(); g.deleteAttribute('uv'); return paint(g, hex); }
-function tidy(list) { return mergeGeometries(list.map((g) => { const q = g.index ? g.toNonIndexed() : g; if (q.attributes.uv) q.deleteAttribute('uv'); return q; })); }
-const joint = (parent, x, y, z, solid, crystal) => { const g = new THREE.Group(); g.position.set(x, y, z); if (solid) { const m = new THREE.Mesh(tidy(solid), heroMat); m.castShadow = m.receiveShadow = true; g.add(m); } if (crystal) { const m = new THREE.Mesh(tidy(crystal), crystalMat); m.castShadow = true; g.add(m); } parent.add(g); return g; };
-
-const hero = { p: new THREE.Vector3(0, 0, 0), v: new THREE.Vector3(), yaw: 0, speed: 0, ground: true, run: false, act: null, actT: 0, combo: 0, comboT: 0, held: null, cd: { roar: 0, smash: 0, punch: 0 }, jumpT: 0, dive: false, fallTop: 0, ph: 0, scale: 1, land: 0, smashed: 0, wall: 0, pose: {} };
-const rig = {};
-function buildHero() {
-  const root = rig.root = new THREE.Group(), body = rig.body = new THREE.Group(); root.add(body); scene.add(root);
-  const hips = rig.hips = joint(body, 0, 3.3, 0, [rock(1.75, 1.25, 1.4, 0, 0, 0, HIDE2)]);
-  const shell = []; // overlapping back plates
-  for (let i = 0; i < 5; i++) shell.push(rock(2.35 - Math.abs(i - 2.6) * 0.32, 0.62, 0.75, 0, 0.3 + i * 0.95, -1.05 - Math.sin(i / 4 * 3.1) * 0.6, PLATE, { d: 1, rx: -0.5, n: 0.06 }));
-  const spires = [[0, 3.6, -1.9, 0.6, 3.6, -0.75, 0], [1.05, 3.2, -1.6, 0.45, 2.7, -0.65, -0.42], [-1.05, 3.3, -1.6, 0.48, 2.9, -0.65, 0.42], [0.45, 2.2, -2, 0.46, 2.5, -1.05, -0.15], [-0.6, 2, -2, 0.4, 2.1, -1.1, 0.22], [1.6, 2.2, -1.3, 0.32, 1.6, -0.9, -0.6], [-1.65, 2.3, -1.3, 0.32, 1.7, -0.9, 0.6], [0, 1, -1.8, 0.36, 1.6, -1.3, 0]].map(([x, y, z, r, h, a, b]) => spike(r, h, x, y, z, a, b, 0xffffff));
-  const torso = rig.torso = joint(hips, 0, 0, 0, [rock(1.75, 1.6, 1.45, 0, 1.1, 0.1, HIDE), rock(1.45, 1.35, 0.75, 0, 1.2, 0.95, BELLY, { n: 0.05 }), rock(2.55, 1.6, 1.75, 0, 2.95, 0, HIDE), rock(1.15, 0.8, 0.6, 0.85, 3.05, 1.35, HIDE2), rock(1.15, 0.8, 0.6, -0.85, 3.05, 1.35, HIDE2), rock(1.15, 1.05, 1.15, 2.2, 3.65, -0.05, PLATE, { d: 1 }), rock(1.15, 1.05, 1.15, -2.2, 3.65, -0.05, PLATE, { d: 1 }), ...shell], [...spires, spike(0.24, 1.2, 2.5, 4.4, -0.1, -0.2, -0.5, 0xffffff), spike(0.24, 1.2, -2.5, 4.4, -0.1, -0.2, 0.5, 0xffffff)]);
-  // wide wedge head: brow plate, sweeping horns, four eyes, underslung jaw
-  const horn = (s) => { const a = [], n = 11; for (let i = 0; i < n; i++) { const t = i / (n - 1), w = t * 1.75, r = 0.34 * (1 - t) + 0.15; a.push(rock(r, r, r, s * (0.8 + 1.5 * Math.sin(w)), 0.7 + 0.75 * t * t, 0.1 + 1.5 * (1 - Math.cos(w)), HORN, { d: 1, n: 0.02 })); } return a; };
-  const head = rig.head = joint(torso, 0, 4.0, 0.95, [rock(1.15, 0.85, 1.25, 0, 0.25, 0.6, HIDE), rock(1.25, 0.36, 0.95, 0, 0.82, 0.75, PLATE, { d: 1, rx: 0.18 }), rock(0.75, 0.42, 0.7, 0, 0.12, 1.55, HIDE2), ...horn(1), ...horn(-1)], [spike(0.26, 1.3, 0, 0.95, 1.0, 0.45, 0, 0xffffff)]);
-  for (const [x, y, z, r] of [[0.5, 0.46, 1.64, 0.19], [-0.5, 0.46, 1.64, 0.19], [0.88, 0.34, 1.3, 0.16], [-0.88, 0.34, 1.3, 0.16]]) { const e = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), eyeMat); e.position.set(x, y, z); head.add(e); }
-  const teeth = []; for (let i = -3; i <= 3; i++) teeth.push(spike(0.1, i % 3 === 0 && i ? 0.6 : 0.3, i * 0.2, 0.1, 1.72 - Math.abs(i) * 0.14, 0, 0, HORN, 4));
-  head.scale.setScalar(1.28);
-  rig.jaw = joint(head, 0, -0.18, 0.35, [rock(0.88, 0.34, 1.0, 0, -0.1, 0.7, HIDE2), ...teeth]);
-  rig.arm = {}; rig.fore = {}; rig.thigh = {}; rig.shin = {}; rig.foot = {};
-  for (const s of [1, -1]) {
-    rig.arm[s] = joint(torso, s * 2.45, 3.4, 0.15, [rock(0.88, 1.5, 0.92, 0, -1.1, 0, HIDE), rock(0.8, 0.6, 0.85, s * 0.2, -0.3, 0, HIDE2)]);
-    const claws = []; for (let i = 0; i < 3; i++) claws.push(rock(0.36, 0.55, 0.4, (i - 1) * 0.62, -3.35, 0.5, HIDE2, { d: 1 }), spike(0.2, 0.75, (i - 1) * 0.62, -3.6, 0.7, 2.5, 0, CLAW));
-    rig.fore[s] = joint(rig.arm[s], 0, -2.35, 0, [rock(0.95, 1.3, 1.0, 0, -0.9, 0, HIDE), rock(1.3, 1.15, 1.25, 0, -2.2, 0.05, PLATE, { d: 1, n: 0.07 }), rock(1.0, 0.65, 0.95, 0, -3.05, 0.1, HIDE2), ...claws], [spike(0.34, 1.5, s * 0.95, -1.7, -0.1, 0.1, -s * 0.75, 0xffffff), spike(0.28, 1.15, s * 0.6, -1.5, -0.8, -0.75, -s * 0.3, 0xffffff), spike(0.24, 0.95, s * 1.1, -2.4, 0.1, 0.1, -s * 1.1, 0xffffff)]);
-    rig.thigh[s] = joint(hips, s * 1.15, -0.2, 0, [rock(0.88, 1.15, 1.0, 0, -0.65, 0.1, HIDE)]);
-    rig.shin[s] = joint(rig.thigh[s], 0, -1.45, 0.15, [rock(0.62, 0.95, 0.66, 0, -0.55, 0, HIDE2), rock(0.5, 0.4, 0.35, 0, 0.05, 0.55, PLATE, { d: 1 })]);
-    rig.foot[s] = joint(rig.shin[s], 0, -1.2, 0, [rock(0.8, 0.42, 1.15, 0, 0, 0.35, HIDE2, { d: 1 }), ...[-1, 0, 1].map((i) => spike(0.18, 0.55, i * 0.45, -0.1, 1.25, 1.65, 0, CLAW))]);
-  }
-  rig.tail = []; let tp = hips, z = -1.1; for (let i = 0; i < 5; i++) { const r = 0.85 - i * 0.13; const t = joint(tp, 0, i ? 0 : 0.1, z, [rock(r, r, 0.95, 0, 0, -0.55, i % 2 ? HIDE2 : HIDE, { d: 1 })], i === 4 ? [spike(0.4, 1.5, 0, 0, -1, -1.57, 0, 0xffffff), spike(0.3, 1.1, 0.2, 0, -0.9, -1.2, -0.9, 0xffffff), spike(0.3, 1.1, -0.2, 0, -0.9, -1.2, 0.9, 0xffffff), spike(0.3, 1.1, 0, 0.2, -0.9, -0.5, 0, 0xffffff)] : [spike(0.18, 0.8, 0, r * 0.7, -0.5, -0.5, 0, 0xffffff)]); rig.tail.push(t); tp = t; z = -1.15; }
-}
-
-const P0 = () => ({ lean: 0.55, tw: 0, hy: 3.3, hx: -0.4, jaw: 0.08, a1: -0.55, b1: 0.16, e1: -0.12, a_1: -0.55, b_1: 0.16, e_1: -0.12, t1: -0.3, k1: 0.55, t_1: -0.3, k_1: 0.55, roll: 0 });
-const pose = P0();
-function animateHero(dt) {
-  const h = hero, T = P0(); let k = 11; const sp = h.speed, a = h.act, t = h.actT; h.ph += dt * (sp > 1 ? 3.2 + sp * 0.24 : 1.6); const s = Math.sin(h.ph), c = Math.cos(h.ph);
-  if (!h.ground) {
-    if (h.dive) Object.assign(T, { lean: 1.05, a1: -1.9, a_1: -1.9, e1: -0.2, e_1: -0.2, t1: 0.5, t_1: 0.5, k1: 0.9, k_1: 0.9, hx: -0.8, jaw: 0.6 });
-    else if (h.v.y > 0) Object.assign(T, { lean: 0.25, a1: 0.35, a_1: 0.35, b1: 0.45, b_1: 0.45, e1: -0.35, e_1: -0.35, t1: 0.2, t_1: -0.5, k1: 0.35, k_1: 1.0, hx: -0.45, jaw: 0.3 });
-    else Object.assign(T, { lean: 0.7, a1: -1.5, a_1: -1.5, b1: 0.75, b_1: 0.75, e1: -0.5, e_1: -0.5, t1: -0.9, t_1: -0.7, k1: 1.1, k_1: 1.2, hx: -0.55, jaw: 0.35 });
-  } else if (sp > 26) { // gallop: arms reach and pull together, hind legs drive
-    Object.assign(T, { lean: 0.95 + 0.12 * s, hy: 3.1 + 0.45 * c, a1: -1.05 + 1.05 * s, a_1: -1.05 + 1.05 * Math.sin(h.ph - 0.55), e1: -0.55 + 0.45 * c, e_1: -0.55 + 0.45 * c, t1: -0.35 - 0.95 * s, t_1: -0.35 - 0.95 * Math.sin(h.ph - 0.4), k1: 0.9 + 0.6 * c, k_1: 0.9 + 0.6 * c, hx: -0.75, jaw: 0.3 }); k = 18;
-  } else if (sp > 1) {
-    const m = clamp(sp / 16, 0.4, 1); Object.assign(T, { lean: 0.6, hy: 3.25 + 0.16 * Math.sin(h.ph * 2), tw: 0.14 * s * m, roll: 0.05 * c, a1: -0.6 + 0.75 * s * m, a_1: -0.6 - 0.75 * s * m, e1: -0.2 - 0.35 * Math.max(0, c), e_1: -0.2 - 0.35 * Math.max(0, -c), t1: -0.3 - 0.75 * s * m, t_1: -0.3 + 0.75 * s * m, k1: 0.6 + 0.5 * Math.max(0, -c), k_1: 0.6 + 0.5 * Math.max(0, c) }); k = 16;
-  } else { T.hy += 0.07 * s; T.lean += 0.03 * s; T.hx += 0.04 * Math.sin(h.ph * 0.6); T.a1 += 0.03 * c; T.a_1 += 0.03 * c; }
-  if (h.land > 0) { const l = Math.min(1, h.land * 2.6); T.hy = lerp(T.hy, 1.85, l); T.lean = lerp(T.lean, 1.05, l); T.t1 = T.t_1 = lerp(T.t1, -1.35, l); T.k1 = T.k_1 = lerp(T.k1, 1.9, l); T.a1 = T.a_1 = lerp(T.a1, -1.15, l); T.b1 = T.b_1 = lerp(T.b1, 0.5, l); k = 26; }
-  if (h.held && a !== 'throw') Object.assign(T, { a1: -2.95 - T.lean + 0.55, a_1: -2.95 - T.lean + 0.55, b1: 0.12, b_1: 0.12, e1: -0.25, e_1: -0.25, lean: Math.min(T.lean, 0.45) });
-  if (a === 'punch') { const n = h.combo % 3, S = n === 1 ? -1 : 1, w = t < 0.09; k = w ? 34 : 46;
-    if (n === 2) Object.assign(T, w ? { lean: 1.0, a1: 0.7, a_1: 0.7, e1: -1.3, e_1: -1.3, hy: 2.6 } : { lean: 0.0, a1: -2.5, a_1: -2.5, e1: -0.35, e_1: -0.35, hy: 3.7, jaw: 0.6, hx: -0.3 });
-    else { T.lean = w ? 0.5 : 0.62; T.tw = w ? -S * 0.65 : S * 0.75; T['a' + (S < 0 ? '_1' : '1')] = w ? 0.75 : -2.15; T['e' + (S < 0 ? '_1' : '1')] = w ? -1.9 : -0.05; T.jaw = 0.4; } }
-  if (a === 'smash') { const w = t < 0.24; k = w ? 20 : 44; Object.assign(T, w ? { lean: -0.12, hy: 3.8, a1: -2.9, a_1: -2.9, b1: 0.1, b_1: 0.1, e1: -0.5, e_1: -0.5, hx: -0.1, jaw: 0.7 } : { lean: 1.2, hy: 2.1, a1: -1.35, a_1: -1.35, e1: 0, e_1: 0, t1: -1.2, t_1: -1.2, k1: 1.6, k_1: 1.6, hx: -0.8, jaw: 0.5 }); }
-  if (a === 'roar') Object.assign(T, { lean: -0.05, hy: 3.7, a1: 0.25, a_1: 0.25, b1: 1.05 + 0.05 * Math.sin(t * 60), b_1: 1.05 + 0.05 * Math.sin(t * 60), e1: -0.9, e_1: -0.9, hx: -0.55 + 0.05 * Math.sin(t * 70), jaw: 0.95 });
-  if (a === 'throw') { k = 34; Object.assign(T, t < 0.1 ? { lean: 0.0, a1: -3.3, a_1: -3.3 } : { lean: 0.95, a1: -1.5, a_1: -1.5, e1: 0, e_1: 0, jaw: 0.6 }); }
-  if (a === 'grab') { k = 26; Object.assign(T, { lean: 1.1, a1: -1.5, a_1: -1.5, b1: 0.3, b_1: 0.3, e1: -0.2, e_1: -0.2, hy: 2.7 }); }
-  for (const n in T) pose[n] = damp(pose[n], T[n], k, dt);
-  const R = rig, o = pose; R.hips.position.y = o.hy; R.torso.rotation.set(o.lean, o.tw, o.roll); R.head.rotation.set(o.hx - o.lean * 0.25, -o.tw * 0.7, 0); R.jaw.rotation.x = o.jaw;
-  R.arm[1].rotation.set(o.a1, 0, o.b1); R.arm[-1].rotation.set(o.a_1, 0, -o.b_1); R.fore[1].rotation.x = o.e1; R.fore[-1].rotation.x = o.e_1;
-  R.thigh[1].rotation.x = o.t1; R.thigh[-1].rotation.x = o.t_1; R.shin[1].rotation.x = o.k1; R.shin[-1].rotation.x = o.k_1; R.foot[1].rotation.x = -(o.t1 + o.k1) * 0.9; R.foot[-1].rotation.x = -(o.t_1 + o.k_1) * 0.9;
-  R.tail.forEach((q, i) => q.rotation.set((i ? 0.1 : -0.25) + (h.ground ? 0.05 * Math.sin(G.time * 2 + i) : clamp(h.v.y * 0.008, -0.35, 0.3)), 0.16 * Math.sin(G.time * (sp > 1 ? 6 : 2.2) - i * 0.7), 0));
-  h.scale = damp(h.scale, G.raging > 0 ? 1.22 : 1, 5, dt); R.root.scale.setScalar(h.scale); R.root.position.copy(h.p); R.root.rotation.y = h.yaw;
-  const rg = G.raging > 0 ? 1 : 0; crystalMat.emissive.lerpColors(_c.set(0xff5a1f), _c2.set(0xff2e6e), rg); crystalMat.emissiveIntensity = damp(crystalMat.emissiveIntensity, (rg ? 2.1 : 0.55 + (G.rage / 100) * 0.7) + 0.2 * Math.sin(G.time * (rg ? 16 : 3)), 10, dt);
-  heroMat.emissive.setRGB(h.flash * 0.7 + rg * 0.05, h.flash * 0.1, h.flash * 0.1 + rg * 0.02); h.flash = Math.max(0, (h.flash || 0) - dt * 4);
-}
-const _c2 = new THREE.Color();
-
 /* ---------- movement and abilities ---------- */
 const input = { x: 0, y: 0, jump: false, jumpHeld: false, run: false, punch: false, punchHeld: false, smash: false, grab: false, roar: false };
 const view = { yaw: 0.6, pitch: 0.2, dist: 24, look: 9, fov: 60 };
@@ -134,8 +59,8 @@ function updateHero(dt) {
     if (h.ground && h.speed > 3) { h.stepT = (h.stepT || 0) - dt * h.speed; if (h.stepT < 0) { h.stepT = big ? 15 : 7.5; Sound.step(big ? 1 : 0.55); addShake(big ? 0.13 : 0.05); } }
   }
   abilities(dt, R);
-  if (h.held) { const o = h.held, lift = Math.min(1, (h.liftT += dt * 5)), y = h.p.y + (10.6 + o.hy) * h.scale; _v.set(h.p.x + Math.sin(h.yaw) * (1.2 + (1 - lift) * 3), lerp(h.p.y + 1.5, y, lift), h.p.z + Math.cos(h.yaw) * (1.2 + (1 - lift) * 3)); o.b.position.copy(_v); o.b.velocity.setZero(); o.b.angularVelocity.setZero(); o.b.quaternion.setFromEuler(0, h.yaw + Math.PI / 2, 0); if (o.c) debris.setMatrixAt(o.c.i, _m.compose(o.b.position, o.b.quaternion, o.c.s)); }
-  if (G.raging > 0) { const a = rand(6.28), r = rand(1, 3); glow(h.p.x + Math.cos(a) * r, h.p.y + rand(1, 8), h.p.z + Math.sin(a) * r, rand(-2, 2), rand(6, 14), rand(-2, 2), rand(1.2, 2.6), rand(0.3, 0.7), pick([0xff3d7c, 0xff8a3a])); }
+  if (h.held) { const o = h.held, lift = Math.min(1, (h.liftT += dt * 5)), y = h.p.y + (11.0 + o.hy) * h.scale; _v.set(h.p.x + Math.sin(h.yaw) * (1.2 + (1 - lift) * 3), lerp(h.p.y + 1.5, y, lift), h.p.z + Math.cos(h.yaw) * (1.2 + (1 - lift) * 3)); o.b.position.copy(_v); o.b.velocity.setZero(); o.b.angularVelocity.setZero(); o.b.quaternion.setFromEuler(0, h.yaw + Math.PI / 2, 0); if (o.c) debris.setMatrixAt(o.c.i, _m.compose(o.b.position, o.b.quaternion, o.c.s)); }
+  if (G.raging > 0) { const a = rand(6.28), r = rand(1, 3); glow(h.p.x + Math.cos(a) * r, h.p.y + rand(1, 8), h.p.z + Math.sin(a) * r, rand(-2, 2), rand(6, 14), rand(-2, 2), rand(1.2, 2.6), rand(0.3, 0.7), pick([0xffc04a, 0xff7a1a])); }
 }
 function landed(y) {
   const h = hero, drop = h.fallTop - y, dive = h.dive; h.dive = false; if (drop < 3 && !dive) { return; }
@@ -159,7 +84,7 @@ function abilities(dt, R) {
   if (h.act === 'punch') { if (!h.done && h.actT > 0.1) { h.done = true; punchHit(h.combo % 3 === 2, R); } if (h.actT > (h.combo % 3 === 2 ? 0.42 : 0.25)) { h.act = null; h.cd.punch = 0.03; } }
   if (input.smash) { input.smash = false; if (h.held) startAct('throw'); else if (!h.ground && !h.dive && !h.act) { h.dive = true; h.v.y = Math.min(h.v.y, -35); h.v.x *= 0.5; h.v.z *= 0.5; Sound.whoosh(); } else if (h.ground && !h.act && h.cd.smash <= 0) { startAct('smash'); Sound.grunt(); } }
   if (h.act === 'smash') { if (!h.done && h.actT > 0.3) { h.done = true; smashAt(h.p.clone().add(fwd(h.yaw, 3.5)), 23, 1.05); } if (h.actT > 0.62) { h.act = null; h.cd.smash = 0.25; } }
-  if (input.roar) { input.roar = false; if (h.cd.roar <= 0 && !h.act && !h.held) { startAct('roar'); h.cd.roar = 7; Sound.roar(1); say('RESONANCE ROAR', 0); } }
+  if (input.roar) { input.roar = false; if (h.cd.roar <= 0 && !h.act && !h.held) { startAct('roar'); h.cd.roar = 7; Sound.roar(1); say('MOUNTAIN ROAR', 0); } }
   if (h.act === 'roar') { // expanding cone of sound: shatters glass, shoves everything
     if (h.actT > 0.18 && h.actT < 0.95) { h.roarT = (h.roarT || 0) - dt; if (h.roarT <= 0) { h.roarT = 0.11; const k = (h.actT - 0.1) / 0.85, d = 6 + k * 34, f = fwd(h.yaw), p = h.p.clone().addScaledVector(f, d); p.y += 4; hitBuildings(p, 6 + k * 9, 0.34 + 0.2 * R, f); sweep(p, 7 + k * 8, 1.0 + 0.3 * R); addShake(0.3); Sound.glass(p.x, p.z); for (let i = 0; i < 9; i++) { const a = rand(6.28), q = rand(2, 5 + k * 6); glow(p.x + Math.cos(a) * q * f.z, p.y + Math.sin(a) * q * 0.7, p.z - Math.cos(a) * q * f.x, f.x * 34, 0, f.z * 34, 3.4, 0.3, 0xffb36b); } } }
     if (h.actT > 1.05) h.act = null;

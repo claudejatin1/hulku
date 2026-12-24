@@ -2,15 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Vorruk: Citybreaker</title>
-<meta name="claude:search" content="A 3D open-world city destruction game played in the browser. The player is Vorruk, a giant crystal-backed beast, and punches buildings until they collapse, hurls cars, leaps skyscrapers and slams the ground for score. Has touch controls, a minimap, a rage mode and fullscreen. A giant monster or kaiju rampage sandbox game.">
-<meta name="description" content="Be a giant crystal-backed beast and bring a noisy city down. A 3D destruction game for phones and desktop.">
+<title>Kharvold: The Buried King</title>
+<meta name="claude:search" content="A 3D open-world city destruction game played in the browser. The player is Kharvold, a colossal stone-skinned warrior king with a white braided beard and glowing amber veins, and punches buildings until they collapse, hurls cars, leaps skyscrapers and slams the ground for score. Has objectives, a compass map, touch controls, a rage mode and fullscreen. A giant warrior rampage sandbox game.">
+<meta name="description" content="Be a buried stone king and take back the city cut from your mountain. A 3D destruction game for phones and desktop.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0a0e0f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Vorruk">
+<meta name="apple-mobile-web-app-title" content="Kharvold">
 <!--PWA-->
 <style>
 /*FONTS*/
@@ -21,35 +21,43 @@
 <div id="stage">
   <canvas id="view" aria-label="3D view of the city"></canvas>
   <div id="touch">
-    <div id="padL"><div id="joy"><div id="nub"></div></div></div>
+    <div id="padL"><div id="joy"><svg viewBox="0 0 128 128"><circle cx="64" cy="64" r="61"/><path d="M64 8l7 9H57zM64 120l7-9H57zM8 64l9-7v14zM120 64l-9-7v14z"/></svg><div id="nub"></div></div></div>
     <div id="padR"></div>
     <div id="acts">
-      <button class="act" id="b-roar"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM16 8q3 4 0 8l1.500 1.500q5-5.500 0-11zM19 5q5 7 0 14l1.600 1.400q6.500-8.400 0-16.800z"/></svg>ROAR</button>
-      <button class="act" id="b-throw"><svg viewBox="0 0 24 24"><path d="M2 17l2-6 3-4h9l3 4 3 1v5h-3a2.500 2.500 0 0 1-5 0H9a2.500 2.500 0 0 1-5 0zM8 9l-2 3h5V9zm5 0v3h5l-2-3z"/></svg><span id="throwT">THROW</span></button>
-      <button class="act" id="b-jump"><svg viewBox="0 0 24 24"><path d="M12 2l9 10h-5v5H8v-5H3zM6 19h12v3H6z"/></svg>JUMP</button>
-      <button class="act" id="b-run"><svg viewBox="0 0 24 24"><path d="M3 4l8 8-8 8V4zm9 0l9 8-9 8v-5l3-3-3-3z"/></svg>RUN</button>
-      <button class="act" id="b-smash"><svg viewBox="0 0 24 24"><path d="M9 2h6v8h5l-8 7-8-7h5zM2 19l5-1 2 2 3-1 3 1 2-2 5 1v3H2z"/></svg>SMASH</button>
-      <button class="act" id="b-punch"><svg viewBox="0 0 24 24"><path d="M4 9q0-3 3-3 1-2 3.500-1.500Q12 3 14 4.200q3-.7 3.700 1.800Q21 6.300 21 9.500V15q0 5-5 5h-5q-3 0-4.500-3L4 13zM8 9v3h2V9zm4 0v3h2V9zm4 0v3h2V9z"/></svg>PUNCH</button>
+      <button class="act" id="b-roar"><span class="f"><svg viewBox="0 0 24 24"><path d="M3 5l8 3.500L19 4l-2 6 4 2-4 2 2 6-8-4.500L3 19l3-7z"/></svg><span>ROAR</span></span></button>
+      <button class="act" id="b-jump"><span class="f"><svg viewBox="0 0 24 24"><path d="M12 2l8 8h-4.500v4h-7v-4H4z"/><path d="M4 17l8-2.500 8 2.500-3 1.300 2 3.200-5-1-2 1.500-2-1.500-5 1 2-3.200z"/></svg><span>JUMP</span></span></button>
+      <button class="act" id="b-run"><span class="f"><svg viewBox="0 0 24 24"><path d="M3 4h5l6 8-6 8H3l5-8zM12 4h4l6 8-6 8h-4l5-8z"/></svg><span>RUN</span></span></button>
+      <button class="act" id="b-throw"><span class="f"><svg viewBox="0 0 24 24"><path d="M4 12l2-4.500h9L18 12l3 .8V17H3v-5z"/><circle cx="7.500" cy="17.500" r="2.200"/><circle cx="16.500" cy="17.500" r="2.200"/><path class="l" d="M14 5l3-3 4 1.500M17 2.200L15.800 6"/></svg><span id="throwT">THROW</span></span></button>
+      <button class="act" id="b-smash"><span class="f"><svg viewBox="0 0 24 24"><path d="M8.500 2h7v7H20l-8 7.500L4 9h4.500z"/><path d="M2 20l5-2.500 2 2 3-1.500 3 1.500 2-2 5 2.500v2H2z"/></svg><span>SMASH</span></span></button>
+      <button class="act" id="b-punch"><span class="f"><svg viewBox="0 0 24 24"><path d="M5 10V7.500a1.800 1.800 0 0 1 3.600 0V6.300a1.800 1.800 0 0 1 3.600 0V6.300a1.800 1.800 0 0 1 3.600 0v1.200a1.700 1.700 0 0 1 3.400 0V15c0 3.300-2.200 5.500-5.500 5.500h-3C7 20.500 5 18 5 15z"/><path class="k" d="M5 12.500h7.500v3H9"/></svg><span>PUNCH</span></span></button>
     </div>
   </div>
   <div id="hud">
     <div id="aura"></div><div id="hurt"></div>
     <div id="vit">
-      <div class="bar" id="hpW"><i id="hpBar"></i><span>HEALTH</span></div>
-      <div class="bar" id="rageW"><i id="rageBar"></i><span>RAGE</span></div>
-      <div class="bar" id="cityW"><i id="cityBar"></i><span>CITY WRECKED <em id="cityPct" style="font-style:normal">0%</em></span></div>
-      <div id="nums"><span id="objs">0</span> smashed &nbsp; <span id="towers">0</span> buildings &nbsp; <span id="threat" aria-label="Threat level"></span></div>
+      <svg id="em" viewBox="0 0 62 70" aria-hidden="true"><path d="M31 1L60 16v32L31 69 2 48V16z" fill="#141312" stroke="#c08a45" stroke-width="3"/><path d="M12 38l4-19 6 10 5-17 6 7 5-9 4 18 6-7 2 17-6 5H17z" fill="#b9b2a6"/><path class="vein" d="M29 13l-3 13 6 4-4 13" stroke="#ff8a1e" stroke-width="2.600" fill="none"/><path d="M14 48h34l-3 5-14 9-14-9z" fill="#c08a45"/></svg>
+      <div id="bars">
+        <div class="bar" id="hpW"><i id="hpBar"></i><span>HEALTH</span></div>
+        <div class="bar" id="rageW"><i id="rageBar"></i><span>RAGE</span></div>
+      </div>
+      <div id="obj" class="cutp">
+        <h3>Objective <em id="objD"></em></h3><p id="objT"></p>
+        <div class="line"><i id="objBar"></i></div>
+        <div id="city"><span>City wrecked <em id="cityPct">0%</em></span><span><em id="objs">0</em> smashed</span></div><div class="line thin"><i id="cityBar"></i></div>
+      </div>
     </div>
     <div id="sc">
       <div id="score" class="disp">0</div>
       <div id="combo"><span id="mult" class="disp">x1</span><div id="comboW"><i id="comboBar"></i></div></div>
+      <div id="threat" aria-label="Threat level"></div>
     </div>
     <div id="tr">
-      <canvas id="map" width="200" height="200" aria-label="Minimap"></canvas>
+      <div id="cp"><canvas id="map" width="200" height="200" aria-label="Map"></canvas>
+        <svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="48" fill="none" stroke="#141312" stroke-width="13"/><circle cx="56" cy="56" r="54.500" fill="none" stroke="#c08a45" stroke-width="2.500"/><circle cx="56" cy="56" r="41.500" fill="none" stroke="#5d5650" stroke-width="1.500"/><g id="ring"><g stroke="#b9b2a6" stroke-width="1.300"><path d="M56 6v3" transform="rotate(15 56 56)"/><path d="M56 6v3" transform="rotate(30 56 56)"/><path d="M56 6v5" transform="rotate(45 56 56)"/><path d="M56 6v3" transform="rotate(60 56 56)"/><path d="M56 6v3" transform="rotate(75 56 56)"/><path d="M56 6v3" transform="rotate(105 56 56)"/><path d="M56 6v3" transform="rotate(120 56 56)"/><path d="M56 6v5" transform="rotate(135 56 56)"/><path d="M56 6v3" transform="rotate(150 56 56)"/><path d="M56 6v3" transform="rotate(165 56 56)"/><path d="M56 6v3" transform="rotate(195 56 56)"/><path d="M56 6v3" transform="rotate(210 56 56)"/><path d="M56 6v5" transform="rotate(225 56 56)"/><path d="M56 6v3" transform="rotate(240 56 56)"/><path d="M56 6v3" transform="rotate(255 56 56)"/><path d="M56 6v3" transform="rotate(285 56 56)"/><path d="M56 6v3" transform="rotate(300 56 56)"/><path d="M56 6v5" transform="rotate(315 56 56)"/><path d="M56 6v3" transform="rotate(330 56 56)"/><path d="M56 6v3" transform="rotate(345 56 56)"/></g><text x="56" y="13" fill="#ff9a2a">N</text><text x="56" y="13" transform="rotate(90 56 56)">E</text><text x="56" y="13" transform="rotate(180 56 56)">S</text><text x="56" y="13" transform="rotate(270 56 56)">W</text></g><path id="mark" d="M0-6L6 0 0 6-6 0z" fill="#ff9a2a" stroke="#141312" stroke-width="1.500"/></svg></div>
       <div id="icons">
         <button class="ico" data-mute aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z"/><path class="w" d="M16 8.500q3 3.500 0 7M18.500 6q5 6 0 12"/><path class="x" d="M16 9l6 6M22 9l-6 6"/></svg></button>
         <button class="ico" data-fs aria-label="Enter fullscreen"><svg viewBox="0 0 24 24"><path class="in" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/><path class="out" d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/></svg></button>
-        <button class="ico" id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 4v16M16 4v16" stroke-width="4"/></svg></button>
+        <button class="ico" id="pauseB" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 4v16M16 4v16"/></svg></button>
       </div>
     </div>
     <div id="shouts" aria-live="polite"></div>
@@ -58,8 +66,8 @@
   </div>
 
   <section id="menu" class="scr" hidden>
-    <h1 class="disp">VORRUK<span>CITYBREAKER</span></h1>
-    <p>He slept nine thousand years in the salt under Port Calder. Then they built a city on top of him, and it never shuts up.</p>
+    <h1 class="disp">KHARVOLD<span>THE BURIED KING</span></h1>
+    <p>He held up the mountain until he turned to stone. They cut his mountain into a city. He has come to take it back.</p>
     <div class="stack">
       <button class="btn go plate" id="play">PLAY</button>
       <button class="btn plate" data-fs><svg viewBox="0 0 24 24"><path class="in" d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/><path class="out" d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/></svg><b>FULLSCREEN</b></button>
@@ -70,7 +78,7 @@
 
   <section id="how" class="scr dim" hidden><div class="card plate scroll">
     <h2 class="disp">How to play</h2>
-    <p>Bring down 75% of Port Calder before its defence force brings you down. Keep hitting things to raise the multiplier.</p>
+    <p>Bring down 75% of Port Calder before its defence force brings you down. Follow the orange marker on the compass for objectives, and keep hitting things to raise the multiplier.</p>
     <dl>
       <dt>Move, look <kbd>WASD + mouse</kbd></dt><dd>On a phone: left thumb moves, swipe the right side to look.</dd>
       <dt>Faultline Fists <kbd>Left click</kbd></dt><dd>PUNCH. The third hit in a row launches things skyward.</dd>
@@ -78,8 +86,8 @@
       <dt>Skybreaker Leap <kbd>Space</kbd></dt><dd>JUMP. Hold it to go higher, and press it again against a wall to kick off.</dd>
       <dt>Car Hurl <kbd>E</kbd></dt><dd>THROW. Grab the nearest vehicle, then hurl it where you look. No car nearby? You rip up the road.</dd>
       <dt>Stampede <kbd>Shift</kbd></dt><dd>RUN. Goes straight through cars and buildings.</dd>
-      <dt>Resonance Roar <kbd>R</kbd></dt><dd>ROAR. Shatters glass and shoves everything in front of you.</dd>
-      <dt>Rage Mode</dt><dd>Starts by itself when the orange meter is full: stronger, faster, higher.</dd>
+      <dt>Mountain Roar <kbd>R</kbd></dt><dd>ROAR. Shatters glass and shoves everything in front of you.</dd>
+      <dt>Rage Mode</dt><dd>Starts by itself when the orange meter is full. His veins blaze and he hits harder, runs faster and jumps higher.</dd>
       <dt>Health</dt><dd>Toppling buildings heals you, and so does staying out of fire.</dd>
     </dl>
     <p>Gut one floor of a tower and everything above it comes down. Keys: F fullscreen, M mute, P pause.</p>
@@ -110,13 +118,13 @@
     <div class="row"><button class="btn go plate" id="again">RESTART</button><button class="btn plate" id="keep">KEEP SMASHING</button><button class="btn plate" id="oMenu">MAIN MENU</button></div>
   </div></section>
 
-  <div id="load"><div class="disp">VORRUK</div><div id="loadW"><div id="loadBar"></div></div><div id="loadMsg">Loading</div></div>
+  <div id="load"><div class="disp">KHARVOLD</div><div id="loadW"><div id="loadBar"></div></div><div id="loadMsg">Loading</div></div>
 </div>
 <div id="swipe" class="scroll" hidden><div>
   <svg viewBox="0 0 24 24"><path d="M4 14l8-8 8 8M4 21l8-8 8 8"/></svg>
   <div class="disp">Swipe up to fill the screen</div>
   <p id="swipeWhy"></p>
-  <p id="swipeHome">For true fullscreen with no bars at all: tap Share, then Add to Home Screen, and open Vorruk from there.</p>
+  <p id="swipeHome">For true fullscreen with no bars at all: tap Share, then Add to Home Screen, and open Kharvold from there.</p>
   <button class="btn go plate" id="swipeOk">DONE</button>
 </div></div>
 <script>

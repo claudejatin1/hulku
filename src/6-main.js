@@ -9,7 +9,7 @@ function award(pts, heat) {
   for (const [n, t] of RANKS) if (before < n && G.combo >= n) say(t + ' x' + m, 0, n > 50);
   if (G.raging <= 0) { G.rage += pts * 0.0022; if (G.rage >= 100) startRage(); }
 }
-function startRage() { G.rage = 100; G.raging = 15; say('RAGE MODE', 0, true); Sound.rage(); addShake(1); shockwave(hero.p.clone(), 26, 1.1, 0xff3d7c); hero.cd.roar = 0; G.health = Math.min(100, G.health + 25); document.body.classList.add('raging'); buzz(120); }
+function startRage() { G.rage = 100; G.raging = 15; say('RAGE MODE', 0, true); Sound.rage(); addShake(1); shockwave(hero.p.clone(), 26, 1.1, 0xffa030); hero.cd.roar = 0; G.health = Math.min(100, G.health + 25); document.body.classList.add('raging'); buzz(120); }
 
 /* ---- HUD ---- */
 const mapBase = document.createElement('canvas'); mapBase.width = mapBase.height = 240; const mapK = 240 / (HALF * 2 + 26);
@@ -25,14 +25,39 @@ function drawMap() {
   mg2.translate(S / 2, S / 2); mg2.rotate(view.yaw + Math.PI); mg2.scale(z, z); mg2.translate(-toMap(hero.p.x), -toMap(hero.p.z)); mg2.drawImage(mapBase, 0, 0);
   for (const c of cars) if (c.st < 2) { mg2.fillStyle = '#f3efe2'; mg2.fillRect(toMap(c.b.position.x) - 0.8, toMap(c.b.position.z) - 0.8, 1.6, 1.6); }
   for (const f of foes) if (f.on) { mg2.fillStyle = '#ff4b3a'; mg2.beginPath(); mg2.arc(toMap(f.p.x), toMap(f.p.z), 2.8, 0, 7); mg2.fill(); }
+  // the ring turns with the view; the diamond sits on the target, or on the ring when it is further away
+  const turn = view.yaw + Math.PI, mark = $('mark'), b = goal.target; $('ring').style.transform = `rotate(${turn}rad)`; mark.style.display = b ? '' : 'none';
+  if (b) { const u = mapK * z * 84 / S, x = (b.cx - hero.p.x) * u, y = (b.cz - hero.p.z) * u, c = Math.cos(turn), s = Math.sin(turn), d = Math.hypot(x, y), k = d > 38 ? 48 / d : 1; mark.setAttribute('transform', `translate(${56 + (x * c - y * s) * k} ${56 + (x * s + y * c) * k})`); }
   mg2.setTransform(1, 0, 0, 1, S / 2, S / 2); mg2.rotate(view.yaw - hero.yaw); mg2.fillStyle = '#a6ff3d'; mg2.beginPath(); mg2.moveTo(0, -S * 0.065); mg2.lineTo(S * 0.045, S * 0.045); mg2.lineTo(0, S * 0.02); mg2.lineTo(-S * 0.045, S * 0.045); mg2.fill();
+}
+/* ---- objectives: one at a time, marked on the compass and by a pillar of light ---- */
+const TOWER_NAMES = ['Quarry House', 'Calder Tower', 'Slate Exchange', 'Granite Point', 'Mason Hall', 'Keystone Plaza', 'Lintel Court', 'Buttress Bank', 'Cairn Heights', 'Plumbline Place', 'Capstone One', 'Gravel Row', 'Millstone Square', 'Foundry Lofts'];
+const goal = { n: 0, target: null }, beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 320, 12, 1, true).translate(0, 160, 0), new THREE.MeshBasicMaterial({ color: 0xff9a2a, transparent: true, opacity: 0.34, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+beacon.visible = false; scene.add(beacon);
+const GOALS = { cars: [5, (n) => `Wreck ${n} vehicles`], hits: [2, (n) => `Wreck ${n} vehicles by throwing them`], foes: [2, (n) => `Destroy ${n} drones or tanks`] };
+function pickTower() { // a standing building a short run ahead, tall ones preferred
+  let best = null, score = 1e9;
+  for (const b of buildings) { if (b.kind === 'skyway' || b.counted || b.h < 22) continue; const dx = b.cx - hero.p.x, dz = b.cz - hero.p.z, d = Math.hypot(dx, dz) || 1, ahead = (dx * Math.sin(view.yaw) + dz * Math.cos(view.yaw)) / d, s = Math.abs(d - 75) - Math.min(b.h, 60) * 0.4 - ahead * 35; if (s < score) { score = s; best = b; } }
+  return best;
+}
+function nextGoal() {
+  let kind = ['tower', 'cars', 'tower', 'hits', 'tower', 'foes'][goal.n % 6]; if (kind === 'foes' && G.threat < 1) kind = 'tower';
+  goal.n++; goal.pts = 8000 + goal.n * 2500; goal.target = kind === 'tower' ? pickTower() : null;
+  if (goal.target) { goal.text = 'Bring down ' + (goal.target.kind === 'landmark' ? 'the great spire' : TOWER_NAMES[buildings.indexOf(goal.target) % TOWER_NAMES.length]); return; }
+  if (kind === 'tower') kind = 'cars'; const [base, text] = GOALS[kind]; goal.key = kind; goal.from = G[kind]; goal.need = base + Math.min(4, goal.n >> 2); goal.text = text(goal.need);
+}
+function updateGoal() {
+  const b = goal.target, k = b ? (b.counted ? 1 : Math.min(0.97, (1 - b.alive / b.total) / 0.4)) : (G[goal.key] - goal.from) / goal.need;
+  if (k >= 1) { say('OBJECTIVE DONE', goal.pts, true); award(goal.pts, 3); G.health = Math.min(100, G.health + 15); G.goals++; Sound.ui(); const e = $('obj'); e.classList.remove('done'); void e.offsetWidth; e.classList.add('done'); nextGoal(); return; }
+  setT('objT', goal.text); setW('objBar', Math.max(0, k)); beacon.visible = !!b;
+  if (b) { beacon.position.set(b.cx, 0, b.cz); setT('objD', Math.round(Math.hypot(b.cx - hero.p.x, b.cz - hero.p.z)) + ' m'); } else setT('objD', G[goal.key] - goal.from + '/' + goal.need);
 }
 const fmt = (n) => Math.round(n).toLocaleString('en-US'); const cache = {}; const setT = (id, v) => { if (cache[id] !== v) { cache[id] = v; $(id).textContent = v; } }; const setW = (id, v) => { v = Math.round(v * 200) / 200; if (cache[id] !== v) { cache[id] = v; $(id).style.transform = `scaleX(${v})`; } };
 let shown = 0, mapT = 0;
 const UI = {
   bump() { const e = $('mult'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); }, hurt() { const e = $('hurt'); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); },
   update(dt) {
-    shown = Math.abs(G.score - shown) < 3 ? G.score : lerp(shown, G.score, Math.min(1, dt * 9)); setT('score', fmt(shown)); setT('mult', 'x' + G.mult); setW('comboBar', G.combo > 0 ? clamp(G.comboT / 4.2, 0, 1) : 0); setT('objs', fmt(G.objects)); setT('towers', fmt(G.buildings));
+    shown = Math.abs(G.score - shown) < 3 ? G.score : lerp(shown, G.score, Math.min(1, dt * 9)); setT('score', fmt(shown)); setT('mult', 'x' + G.mult); setW('comboBar', G.combo > 0 ? clamp(G.comboT / 4.2, 0, 1) : 0); updateGoal(); setT('objs', fmt(G.objects));
     setW('hpBar', G.health / 100); setW('rageBar', G.raging > 0 ? G.raging / 15 : G.rage / 100); const d = G.cellsGone / G.cellsTotal; setW('cityBar', Math.min(1, d / GOAL)); setT('cityPct', Math.floor(Math.min(1, d / GOAL) * 100) + '%'); setT('threat', '▲'.repeat(G.threat) + '△'.repeat(5 - G.threat));
     $('hud').classList.toggle('low', G.health < 28); $('b-throw').classList.toggle('armed', !!hero.held); $('b-roar').style.setProperty('--cd', hero.cd.roar / 7); setT('throwT', hero.held ? 'HURL' : 'THROW'); mapT -= dt; if (mapT < 0) { mapT = 0.08; drawMap(); }
   },
@@ -111,8 +136,8 @@ function readKeys() { if (!isTouch()) { input.x = (keys.r ? 1 : 0) - (keys.l ? 1
 /* ---- camera ---- */
 const camP = new THREE.Vector3(0, 30, 40), camT = new THREE.Vector3(); let camD = 21, menuA = 0.4;
 function updateCamera(dt) {
-  if (G.mode === 'menu' || G.mode === 'load') { // slow orbit around the monster behind the title
-    menuA = hero.yaw + 0.5 + Math.sin(G.time * 0.16) * 0.22; const port = camera.aspect < 1, r = port ? 23 : 17; camT.set(hero.p.x, hero.p.y + (port ? 7.5 : 5.4), hero.p.z); camera.position.set(camT.x + Math.sin(menuA) * r, 3.6, camT.z + Math.cos(menuA) * r);
+  if (G.mode === 'menu' || G.mode === 'load') { // low, slow orbit around him behind the title
+    menuA = hero.yaw + 0.5 + Math.sin(G.time * 0.16) * 0.22; const port = camera.aspect < 1, r = port ? 21 : 14.5; camT.set(hero.p.x, hero.p.y + (port ? 7.5 : 6.2), hero.p.z); camera.position.set(camT.x + Math.sin(menuA) * r, 2.8, camT.z + Math.cos(menuA) * r);
     camera.lookAt(camT.x, camT.y, camT.z); if (!port) camera.setViewOffset(innerWidth, innerHeight, -innerWidth * 0.2, 0, innerWidth, innerHeight); else camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.1, innerWidth, innerHeight); camP.copy(camera.position); return;
   }
   if (camera.view && camera.view.enabled) camera.clearViewOffset(); const h = hero; view.idle = (view.idle || 0) + dt;
@@ -138,9 +163,10 @@ function pause() { if (G.mode !== 'play') return; G.mode = 'pause'; dropInputs()
 function resume() { if (G.mode !== 'pause') return; G.mode = 'play'; show(null); Sound.init(); Sound.levels(); if (!isTouch()) lock(); }
 function endGame(won) {
   if (G.mode !== 'play') return; G.mode = 'over'; dropInputs(); if (document.pointerLockElement) document.exitPointerLock(); const best = G.score > settings.best; if (best) { settings.best = Math.round(G.score); saveSettings(); }
-  document.body.classList.remove('raging'); $('overT').textContent = won ? 'City flattened' : G.health <= 0 ? 'Vorruk sleeps' : 'Rampage over'; $('overS').textContent = won ? 'At last, some quiet.' : G.health <= 0 ? 'The defence force won this round. The city is still too loud.' : 'The city gets a night to rebuild.'; $('fScore').textContent = fmt(G.score); $('fBest').textContent = best ? 'New best score' : 'Best ' + fmt(settings.best); $('fB').textContent = fmt(G.buildings); $('fC').textContent = fmt(G.cars); $('fO').textContent = fmt(G.objects); $('fM').textContent = 'x' + G.bestMult; $('fD').textContent = Math.round((G.cellsGone / G.cellsTotal) * 100) + '%'; $('keep').hidden = !won; Sound.levels(); setTimeout(() => { if (G.mode === 'over') show('over'); }, won ? 1400 : 700);
+  document.body.classList.remove('raging'); $('overT').textContent = won ? 'The mountain is yours' : G.health <= 0 ? 'Stone again' : 'The king withdraws'; $('overS').textContent = won ? 'Port Calder is rubble again, and rubble belongs to the mountain.' : G.health <= 0 ? 'The defence force won this round. Kharvold hardens, and waits.' : 'The city gets a night to rebuild.'; $('fScore').textContent = fmt(G.score); $('fBest').textContent = best ? 'New best score' : 'Best ' + fmt(settings.best); $('fB').textContent = fmt(G.buildings); $('fC').textContent = fmt(G.cars); $('fO').textContent = fmt(G.objects); $('fM').textContent = 'x' + G.bestMult; $('fD').textContent = Math.round((G.cellsGone / G.cellsTotal) * 100) + '%'; $('keep').hidden = !won; Sound.levels(); setTimeout(() => { if (G.mode === 'over') show('over'); }, won ? 1400 : 700);
 }
-function toMenu() { if (document.pointerLockElement) document.exitPointerLock(); resetWorld(); G.mode = 'menu'; show('menu'); $('menuBest').textContent = settings.best ? 'Best score ' + fmt(settings.best) : ''; Sound.levels(); }
+function menuPose() { hero.p.set(31, 0, 205); hero.yaw = 0; } // facing the sun, city behind
+function toMenu() { if (document.pointerLockElement) document.exitPointerLock(); resetWorld(); menuPose(); G.mode = 'menu'; show('menu'); $('menuBest').textContent = settings.best ? 'Best score ' + fmt(settings.best) : ''; Sound.levels(); }
 function toggleMute() { settings.muted = !settings.muted; saveSettings(); syncMute(); Sound.init(); Sound.levels(); } function syncMute() { for (const b of document.querySelectorAll('[data-mute]')) { b.classList.toggle('on', settings.muted); b.setAttribute('aria-label', settings.muted ? 'Unmute sound' : 'Mute sound'); } }
 const press = (id, f) => $(id).addEventListener('click', () => { Sound.init(); Sound.ui(); f(); });
 press('play', startGame); press('toHow', () => { back = 'menu'; show('how'); }); press('toSet', () => { back = 'menu'; show('settings'); }); press('howBack', () => show(back)); press('setBack', () => show(back)); press('resume', resume); press('pSet', () => { back = 'pause'; show('settings'); }); press('pHow', () => { back = 'pause'; show('how'); }); press('restart', startGame); press('quit', () => { G.mode = 'play'; endGame(false); }); press('again', startGame); press('oMenu', toMenu); press('keep', () => { G.mode = 'play'; show(null); Sound.levels(); if (!isTouch()) lock(); }); press('pauseB', pause); press('swipeOk', () => { $('swipe').hidden = true; if (FS.resumeAfter) { FS.resumeAfter = false; resume(); } });
@@ -151,10 +177,10 @@ $('s-q').value = settings.quality; $('s-q').addEventListener('change', (e) => { 
 function applyQuality() { const on = settings.quality !== 'low'; if (sun.castShadow !== on) sun.castShadow = on; resize(); }
 
 function resetWorld() {
-  Object.assign(G, { score: 0, combo: 0, comboT: 0, mult: 1, bestMult: 1, objects: 0, cars: 0, buildings: 0, rage: 0, raging: 0, health: 100, hurtT: 9, cellsGone: 0, threat: 0, slow: 1, slowT: 0, shake: 0, won: false }); shown = 0; sayQ.length = 0; $('shouts').textContent = ''; document.body.classList.remove('raging'); stopT = 0;
+  Object.assign(G, { score: 0, combo: 0, comboT: 0, mult: 1, bestMult: 1, objects: 0, cars: 0, hits: 0, foes: 0, goals: 0, buildings: 0, rage: 0, raging: 0, health: 100, hurtT: 9, cellsGone: 0, threat: 0, slow: 1, slowT: 0, shake: 0, won: false }); shown = 0; sayQ.length = 0; $('shouts').textContent = ''; document.body.classList.remove('raging'); stopT = 0;
   if (hero.held) { if (hero.held.c) hero.held.c.held = false; hero.held = null; } hero.p.set(roadPos(3), 0, blockPos(5) - 8); hero.v.set(0, 0, 0); hero.yaw = Math.PI; Object.assign(hero, { ground: true, act: null, dive: false, land: 0, jumpT: 0, wall: 0, fallTop: 0, combo: 0, flash: 0, speed: 0 }); hero.cd.roar = hero.cd.smash = hero.cd.punch = 0; view.yaw = Math.PI; view.pitch = 0.2; camT.set(hero.p.x, 8, hero.p.z);
   for (const b of buildings) { b.counted = false; b.reset(); } resetProps(); fountains.length = 0; for (const c of cars) { c.st = 5; c.thrown = false; } for (const c of cars) placeCar(c); for (const o of peds) placePed(o); for (const f of foes) { f.on = false; f.g.visible = false; f.wait = 2; } for (const s of shots) { s.on = false; s.m.visible = false; }
-  for (const c of chunks) if (c.on) { c.on = false; world.removeBody(c.b); } for (const c of chips) c.on = false; for (let i = 0; i < TOTAL; i++) debris.setMatrixAt(i, ZERO); debris.instanceMatrix.needsUpdate = true; for (const w of waves) { w.on = false; w.m.visible = false; } for (const m of cracks) m.visible = false; dustP.clear(); glowP.clear(); mapDirty = true;
+  for (const c of chunks) if (c.on) { c.on = false; world.removeBody(c.b); } for (const c of chips) c.on = false; for (let i = 0; i < TOTAL; i++) debris.setMatrixAt(i, ZERO); debris.instanceMatrix.needsUpdate = true; for (const w of waves) { w.on = false; w.m.visible = false; } for (const m of cracks) m.visible = false; dustP.clear(); glowP.clear(); mapDirty = true; goal.n = 0; nextGoal(); beacon.visible = false;
 }
 
 /* ---- loop ---- */
@@ -181,10 +207,10 @@ function resize2() { const cap = LOW ? 1.5 : 1.75; renderer.setPixelRatio(Math.m
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); $('loadMsg').textContent = 'The graphics were reset by your device. Reload the page to play on.'; $('load').hidden = false; });
 
 async function boot() {
-  const steps = [['Laying out streets', buildGround], ['Raising the skyline', buildCity], ['Planting street lamps', buildProps], ['Starting the traffic', () => { buildCars(); buildPeds(); buildFoes(); }], ['Waking the monster', () => { buildHero(); if (TOUCH) document.body.classList.add('touch'); applyQuality(); resetWorld(); }], ['Warming up the lights', () => { G.mode = 'menu'; simulate(0.016); updateCamera(0.016); updateSun(); renderer.compile(scene, camera); renderer.render(scene, camera); }]];
+  const steps = [['Laying out streets', buildGround], ['Raising the skyline', buildCity], ['Planting street lamps', buildProps], ['Starting the traffic', () => { buildCars(); buildPeds(); buildFoes(); }], ['Waking the king', () => { buildHero(); if (TOUCH) document.body.classList.add('touch'); applyQuality(); resetWorld(); menuPose(); }], ['Warming up the lights', () => { G.mode = 'menu'; simulate(0.016); updateCamera(0.016); updateSun(); renderer.compile(scene, camera); renderer.render(scene, camera); }]];
   for (let i = 0; i < steps.length; i++) { $('loadMsg').textContent = steps[i][0]; $('loadBar').style.transform = `scaleX(${(i + 0.4) / steps.length})`; await new Promise((r) => setTimeout(r, 30)); steps[i][1](); }
   $('loadBar').style.transform = 'scaleX(1)'; $('load').hidden = true; syncMute(); FS.sync(); $('menuBest').textContent = settings.best ? 'Best score ' + fmt(settings.best) : ''; show('menu'); lastT = performance.now(); requestAnimationFrame(frame);
 }
-/* for automated tests: window.VORRUK.tick(seconds) runs the real game loop without drawing */
-window.VORRUK = { Sound, world, G, hero, input, view, buildings, cars, props, peds, foes, keys, settings, FS, chunks, set halt(v) { halt = v; }, tick(s) { for (let t = 0; t < s; t += 1 / 60) advance(1 / 60); }, draw() { renderer.render(scene, camera); return renderer.info.render; } };
+/* for automated tests: window.KHARVOLD.tick(seconds) runs the real game loop without drawing */
+window.KHARVOLD = { goal, beacon, rig, camera, scene, renderer, updateSun, animateHero, Sound, world, G, hero, input, view, buildings, cars, props, peds, foes, keys, settings, FS, chunks, set halt(v) { halt = v; }, tick(s) { for (let t = 0; t < s; t += 1 / 60) advance(1 / 60); }, draw() { renderer.render(scene, camera); return renderer.info.render; } };
 boot().catch((e) => { console.error(e); $('loadMsg').textContent = 'This device could not start the 3D view. Update the browser or try another one.'; });

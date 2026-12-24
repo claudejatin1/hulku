@@ -15,9 +15,9 @@ const spick = (a) => a[(srand() * a.length) | 0];
 const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(any-pointer: fine)').matches);
 const IPHONE = /iPhone|iPod/.test(navigator.userAgent);
 
-const SAVE_KEY = 'vorruk.settings.v1';
+const SAVE_KEY = 'kharvold.settings.v1';
 const settings = { quality: 'auto', sens: 1, music: 0.55, sfx: 0.9, shake: 1, invertY: false, muted: false, autoFS: true, best: 0 };
-try { Object.assign(settings, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { /* private mode */ }
+try { Object.assign(settings, JSON.parse(localStorage.getItem(SAVE_KEY) || localStorage.getItem('vorruk.settings.v1') || '{}' /* the game's old name */)); } catch (e) { /* private mode */ }
 const saveSettings = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(settings)); } catch (e) { /* private mode */ } };
 
 const LOW = TOUCH; // smaller pools on phones

@@ -1,6 +1,6 @@
-# Vorruk: Citybreaker
+# Kharvold: The Buried King
 
-A 3D open-world destruction game for phones and desktop browsers. You are Vorruk, a crystal-backed beast who slept under Port Calder until the city got too loud.
+A 3D open-world destruction game for phones and desktop browsers. You are Kharvold, the Buried King, who held up the mountain above his people until he turned to stone. Port Calder was built from its rock, and he has come to take it back.
 
 `index.html` is the whole game in one file: open it in a browser and press PLAY. It loads nothing from the network. `icon.png` and `manifest.webmanifest` are only used when the game is added to a phone's home screen.
 
@@ -18,6 +18,8 @@ A 3D open-world destruction game for phones and desktop browsers. You are Vorruk
 Fullscreen uses the browser's Fullscreen API. Safari on iPhone does not offer it to web pages, so there the game fills the visible page and shows how to tuck the bars away or add it to the home screen, where it runs without any bars.
 
 ## Changing the game
+
+The hero's body is sculpted by `tools/sculpt.mjs`, which writes `src/3b-mesh.js`; run `npm run sculpt` after changing his shape.
 
 The source is in `src/`; `index.html` is generated from it.
 

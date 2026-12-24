@@ -122,7 +122,7 @@ const waves = [];
 for (let i = 0; i < 8; i++) { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.visible = false; m.renderOrder = 3; scene.add(m); waves.push({ m, on: false, p: new THREE.Vector3(), r: 0, R: 0, f: 0 }); }
 /* an expanding front: things are thrown when it reaches them */
 function shockwave(p, R, force, hex) {
-  const w = waves.find((q) => !q.on) || waves[0]; w.on = true; w.p.copy(p); w.r = 1; w.R = R; w.f = force; w.seen = new Set(); w.m.visible = true; w.m.position.copy(p); w.m.material.color.set(hex || (G.raging > 0 ? 0xff5a86 : 0xffb066));
+  const w = waves.find((q) => !q.on) || waves[0]; w.on = true; w.p.copy(p); w.r = 1; w.R = R; w.f = force; w.seen = new Set(); w.m.visible = true; w.m.position.copy(p); w.m.material.color.set(hex || (G.raging > 0 ? 0xffa030 : 0xffd2a0));
   crackGround(p.x, p.y, p.z, R * 0.95); const n = LOW ? 16 : 34;
   for (let i = 0; i < n; i++) { const a = (i / n) * 6.283, s = R * rand(1.1, 1.9); dust(p.x + Math.cos(a) * 3, p.y + 1, p.z + Math.sin(a) * 3, Math.cos(a) * s, rand(1, 6), Math.sin(a) * s, rand(6, 11), rand(0.9, 1.7)); }
   for (let i = 0; i < 12; i++) { const a = rand(6.28); chip(p.x + Math.cos(a) * 4, p.y + 1, p.z + Math.sin(a) * 4, Math.cos(a) * rand(6, 24), rand(12, 30), Math.sin(a) * rand(6, 24), rand(0.5, 1.4), 0x5b5759); }
@@ -199,7 +199,7 @@ function carHit(c, e) { // called inside the physics step, so only flag things h
 }
 function explodeCar(c) {
   const p = new THREE.Vector3().copy(c.b.position), thrown = c.thrown; c.st = 4; c.t = 11; c.boom = 0; c.thrown = false; setCarColor(c, 0x2b2422); G.cars++; G.objects++;
-  award(c.T.pts, 2); if (thrown || c.k === 'bus') say(thrown ? 'DIRECT HIT' : 'BUS BLASTED', c.T.pts);
+  if (thrown) G.hits++; award(c.T.pts, 2); if (thrown || c.k === 'bus') say(thrown ? 'DIRECT HIT' : 'BUS BLASTED', c.T.pts);
   const d = new THREE.Vector3(c.b.velocity.x, 0, c.b.velocity.z); if (d.lengthSq() > 1) d.normalize(); blast(p, thrown ? 9.5 : 7, thrown ? 1.7 : 0.9, d); Sound.boom(thrown ? 1.1 : 0.85, p.x, p.z);
   if (thrown) c.b.velocity.scale(-0.12, c.b.velocity); c.b.velocity.y = rand(9, 17); c.b.angularVelocity.set(rand(-8, 8), rand(-4, 4), rand(-8, 8));
   for (let i = 0; i < 6; i++) chip(p.x, p.y + 1, p.z, rand(-22, 22), rand(8, 26), rand(-22, 22), rand(0.4, 1), pick([c.col, 0x2a2a2e, 0x777777]));
@@ -329,5 +329,5 @@ function updateFoes(dt) {
 }
 function shoot(f, sp, home) { const s = shots.find((q) => !q.on); if (!s) return; s.on = true; s.m.visible = true; s.t = 3.4; s.home = home; s.dmg = f.air ? 7 : 12; s.m.position.copy(f.p); s.m.position.y += f.air ? -0.6 : 2.8; const lead = 0.45; s.v.set(hero.p.x + hero.v.x * lead, hero.p.y + 5, hero.p.z + hero.v.z * lead).sub(s.m.position).setLength(sp); s.m.position.addScaledVector(s.v, 0.07); Sound.launch(f.p.x, f.p.z); }
 function endShot(s) { s.on = false; s.m.visible = false; const p = s.m.position; for (let i = 0; i < 6; i++) glow(p.x, p.y, p.z, rand(-9, 9), rand(-4, 9), rand(-9, 9), rand(3, 6), 0.4, 0xff8a2e); dust(p.x, p.y, p.z, 0, 4, 0, 6, 1, 0x4a4240); hitBuildings(p, 3, 0.45, _v.copy(s.v).normalize().clone(), true); Sound.boom(0.35, p.x, p.z); }
-function hurtFoe(f, dmg) { if (!f.on) return; f.hp -= dmg; sparks(f.p.x, f.p.y + 1, f.p.z, 6); if (f.hp > 0) return; f.on = false; f.g.visible = false; f.wait = rand(6, 11); G.objects++; const pts = f.air ? 1200 : 2000; award(pts, 4); say(f.air ? 'DRONE SCRAPPED' : 'TANK CRUSHED', pts); blast(new THREE.Vector3().copy(f.p), 7, 0.8, null); Sound.boom(0.9, f.p.x, f.p.z); for (let i = 0; i < 8; i++) chip(f.p.x, f.p.y + 1, f.p.z, rand(-18, 18), rand(5, 20), rand(-18, 18), rand(0.6, 1.4), 0x59626a); }
+function hurtFoe(f, dmg) { if (!f.on) return; f.hp -= dmg; sparks(f.p.x, f.p.y + 1, f.p.z, 6); if (f.hp > 0) return; f.on = false; f.g.visible = false; f.wait = rand(6, 11); G.objects++; G.foes++; const pts = f.air ? 1200 : 2000; award(pts, 4); say(f.air ? 'DRONE SCRAPPED' : 'TANK CRUSHED', pts); blast(new THREE.Vector3().copy(f.p), 7, 0.8, null); Sound.boom(0.9, f.p.x, f.p.z); for (let i = 0; i < 8; i++) chip(f.p.x, f.p.y + 1, f.p.z, rand(-18, 18), rand(5, 20), rand(-18, 18), rand(0.6, 1.4), 0x59626a); }
 function struckEnemy(p, r) { for (const f of foes) if (f.on && Math.hypot(f.p.x - p.x, f.p.y + 1 - p.y, f.p.z - p.z) < r) { hurtFoe(f, 200); return true; } return false; }
